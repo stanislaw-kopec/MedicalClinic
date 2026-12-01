@@ -16,7 +16,6 @@ public class Patient {
     @Email
     private String email;
     @NotBlank
-    //@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
     @NotBlank
     private String idCardNo;

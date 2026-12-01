@@ -204,7 +204,7 @@ public class PatientControllerTest {
 
         //when and then
         mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(CREATE_REQUEST_JSON))
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$").isMap())
                 .andExpect(jsonPath("$.email").value("jan123@fmail.com"))

@@ -40,7 +40,6 @@ public class PatientController {
     }
 
     @PutMapping("/{email}")
-    @ResponseStatus(HttpStatus.CREATED)
     public PatientDTO update(
             @PathVariable String email,
             @Valid @RequestBody PatientDTO request) {
