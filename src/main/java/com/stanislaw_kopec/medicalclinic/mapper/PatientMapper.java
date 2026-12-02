@@ -12,5 +12,6 @@ public interface PatientMapper {
     @Mapping(target = "password", ignore = true)
     PatientDTO toDTO(Patient patient);
 
+    @Mapping(target = "id", ignore = true)
     Patient toPatient(PatientDTO dto);
 }

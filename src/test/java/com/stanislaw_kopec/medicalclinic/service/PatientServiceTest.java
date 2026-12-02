@@ -36,7 +36,7 @@ public class PatientServiceTest {
     @Test
     void get_DataCorrect_PatientReturned() {
         //given
-        Patient patient = new Patient("jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
+        Patient patient = new Patient(null, "jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
         when(patientRepository.find("jan@wp.pl")).thenReturn(Optional.of(patient));
 
         //when
@@ -57,8 +57,8 @@ public class PatientServiceTest {
     void findAll_DataCorrect_PatientsReturned() {
         //given
         List<Patient> patients = List.of(
-            new Patient("anna@gmail.com", "Password123", "WEW111222", "Anna", "Nowak", "333222111", LocalDate.of(2000, 4, 1)),
-            new Patient("jan@gmail.com", "Password3434", "SDA334343", "Jan", "Kowalski", "222333777", LocalDate.of(1992, 3, 13)));
+            new Patient(null, "anna@gmail.com", "Password123", "WEW111222", "Anna", "Nowak", "333222111", LocalDate.of(2000, 4, 1)),
+            new Patient(null, "jan@gmail.com", "Password3434", "SDA334343", "Jan", "Kowalski", "222333777", LocalDate.of(1992, 3, 13)));
         when(patientRepository.findAll()).thenReturn(patients);
 
         //when
@@ -86,7 +86,7 @@ public class PatientServiceTest {
     void create_DataCorrect_PatientCreated() {
         //given
         PatientDTO request = new PatientDTO("jan@wp.pl", "Password123", "CCS343434", "Jan", "Kowalski", "111222333", LocalDate.of(2000, 4, 21));
-        Patient patient = new Patient("jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
+        Patient patient = new Patient(null, "jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
         when(patientRepository.create(patient)).thenReturn(patient);
 
         //when
@@ -108,8 +108,8 @@ public class PatientServiceTest {
     @Test
     void edit_RequestDataCorrectAndPatientWithEmailFound_PatientUpdated() {
         //given
-        Patient patient = new Patient("marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
-        Patient updatedPatient = new Patient("marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
+        Patient patient = new Patient(null, "marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
+        Patient updatedPatient = new Patient(null, "marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
         PatientDTO request = new PatientDTO("marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
         String email = "marta@wp.pl";
         when(patientRepository.find(email)).thenReturn(Optional.of(patient));
@@ -136,9 +136,9 @@ public class PatientServiceTest {
         //given
         String email = "marta@wp.pl";
         String newEmail = "marta1@wp.pl";
-        Patient patient = new Patient(email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
+        Patient patient = new Patient(null, email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
         PatientDTO request = new PatientDTO(newEmail, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
-        Patient updatedPatient = new Patient(newEmail, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
+        Patient updatedPatient = new Patient(null, newEmail, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
         when(patientRepository.find(email)).thenReturn(Optional.of(patient));
         when(patientRepository.find(newEmail)).thenReturn(Optional.empty());
         when(patientRepository.edit(updatedPatient, email)).thenReturn(Optional.of(updatedPatient));
@@ -165,9 +165,9 @@ public class PatientServiceTest {
     void edit_PatientFoundButRepositoryEditReturnsEmpty_PatientNotFoundExceptionThrown() {
         //given
         String email = "marta@wp.pl";
-        Patient patient = new Patient(email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
+        Patient patient = new Patient(null, email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
         PatientDTO request = new PatientDTO(email, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
-        Patient updatedPatient = new Patient(email, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
+        Patient updatedPatient = new Patient(null, email, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
         when(patientRepository.find(email)).thenReturn(Optional.of(patient));
         when(patientRepository.edit(updatedPatient, email)).thenReturn(Optional.empty());
 
@@ -196,7 +196,7 @@ public class PatientServiceTest {
     void create_ProvidedEmailIsInUse_EmailAlreadyInUseException() {
         //given
         String email = "anna123@wp.pl";
-        Patient patient = new Patient(email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
+        Patient patient = new Patient(null, email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
         PatientDTO patientDTO = new PatientDTO(email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
         when(patientRepository.find(email)).thenReturn(Optional.of(patient));
 
@@ -280,8 +280,8 @@ public class PatientServiceTest {
         //given
         String email = "marek999@gmail.com";
         PatientDTO request = new PatientDTO("marek777@gmail.com" , "MySecret123", "CDE888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
-        Patient patient = new Patient(email , "MyPassword123", "NNN888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
-        Patient otherPatient = new Patient("marek777@gmail.com", "OtherPassword123", "ABC123456", "Jan", "Kowalski", "123456789", LocalDate.of(1990, 1, 1));
+        Patient patient = new Patient(null, email , "MyPassword123", "NNN888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
+        Patient otherPatient = new Patient(null, "marek777@gmail.com", "OtherPassword123", "ABC123456", "Jan", "Kowalski", "123456789", LocalDate.of(1990, 1, 1));
         when(patientRepository.find(email)).thenReturn(Optional.of(patient));
         when(patientRepository.find(request.email())).thenReturn(Optional.of(otherPatient));
 
