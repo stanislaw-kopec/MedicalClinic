@@ -36,8 +36,8 @@ public class PatientServiceTest {
     @Test
     void get_DataCorrect_PatientReturned() {
         //given
-        Patient patient = new Patient("jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
-        when(patientRepository.find("jan@wp.pl")).thenReturn(Optional.of(patient));
+        Patient patient = new Patient(null, "jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
+        when(patientRepository.findByEmail("jan@wp.pl")).thenReturn(Optional.of(patient));
 
         //when
         PatientDTO result = patientService.get("jan@wp.pl");
@@ -57,8 +57,8 @@ public class PatientServiceTest {
     void findAll_DataCorrect_PatientsReturned() {
         //given
         List<Patient> patients = List.of(
-            new Patient("anna@gmail.com", "Password123", "WEW111222", "Anna", "Nowak", "333222111", LocalDate.of(2000, 4, 1)),
-            new Patient("jan@gmail.com", "Password3434", "SDA334343", "Jan", "Kowalski", "222333777", LocalDate.of(1992, 3, 13)));
+            new Patient(null, "anna@gmail.com", "Password123", "WEW111222", "Anna", "Nowak", "333222111", LocalDate.of(2000, 4, 1)),
+            new Patient(null, "jan@gmail.com", "Password3434", "SDA334343", "Jan", "Kowalski", "222333777", LocalDate.of(1992, 3, 13)));
         when(patientRepository.findAll()).thenReturn(patients);
 
         //when
@@ -86,8 +86,8 @@ public class PatientServiceTest {
     void create_DataCorrect_PatientCreated() {
         //given
         PatientDTO request = new PatientDTO("jan@wp.pl", "Password123", "CCS343434", "Jan", "Kowalski", "111222333", LocalDate.of(2000, 4, 21));
-        Patient patient = new Patient("jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
-        when(patientRepository.create(patient)).thenReturn(patient);
+        Patient patient = new Patient(null, "jan@wp.pl", "Password123", "CCS343434", "Jan","Kowalski", "111222333", LocalDate.of(2000, 4, 21));
+        when(patientRepository.save(patient)).thenReturn(patient);
 
         //when
         PatientDTO result = patientService.create(request);
@@ -102,18 +102,18 @@ public class PatientServiceTest {
                 () -> Assertions.assertEquals(LocalDate.of(2000, 4, 21), result.birthday()),
                 () -> Assertions.assertNull(result.password())
         );
-        Mockito.verify(patientRepository).create(patient);
+        Mockito.verify(patientRepository).save(patient);
     }
 
     @Test
     void edit_RequestDataCorrectAndPatientWithEmailFound_PatientUpdated() {
         //given
-        Patient patient = new Patient("marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
-        Patient updatedPatient = new Patient("marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
+        Patient patient = new Patient(1L, "marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
+        Patient updatedPatient = new Patient(1L, "marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
         PatientDTO request = new PatientDTO("marta@wp.pl", "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
         String email = "marta@wp.pl";
-        when(patientRepository.find(email)).thenReturn(Optional.of(patient));
-        when(patientRepository.edit(updatedPatient, email)).thenReturn(Optional.of(updatedPatient));
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.of(patient));
+        when(patientRepository.save(updatedPatient)).thenReturn(updatedPatient);
 
         //when
         PatientDTO result = patientService.edit(request, email);
@@ -128,7 +128,7 @@ public class PatientServiceTest {
                 () -> Assertions.assertEquals(LocalDate.of(2001, 2, 16), result.birthday()),
                 () -> Assertions.assertNull(result.password())
         );
-        Mockito.verify(patientRepository).edit(updatedPatient, email);
+        Mockito.verify(patientRepository).save(updatedPatient);
     }
 
     @Test
@@ -136,12 +136,12 @@ public class PatientServiceTest {
         //given
         String email = "marta@wp.pl";
         String newEmail = "marta1@wp.pl";
-        Patient patient = new Patient(email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
+        Patient patient = new Patient(1L, email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
         PatientDTO request = new PatientDTO(newEmail, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
-        Patient updatedPatient = new Patient(newEmail, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
-        when(patientRepository.find(email)).thenReturn(Optional.of(patient));
-        when(patientRepository.find(newEmail)).thenReturn(Optional.empty());
-        when(patientRepository.edit(updatedPatient, email)).thenReturn(Optional.of(updatedPatient));
+        Patient updatedPatient = new Patient(1L, newEmail, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.of(patient));
+        when(patientRepository.findByEmail(newEmail)).thenReturn(Optional.empty());
+        when(patientRepository.save(updatedPatient)).thenReturn(updatedPatient);
 
         //when
         PatientDTO result = patientService.edit(request, email);
@@ -156,55 +156,37 @@ public class PatientServiceTest {
                 () -> Assertions.assertEquals(LocalDate.of(2001, 2, 16), result.birthday()),
                 () -> Assertions.assertNull(result.password())
         );
-        Mockito.verify(patientRepository).find(email);
-        Mockito.verify(patientRepository).find(newEmail);
-        Mockito.verify(patientRepository).edit(updatedPatient, email);
-    }
-
-    @Test
-    void edit_PatientFoundButRepositoryEditReturnsEmpty_PatientNotFoundExceptionThrown() {
-        //given
-        String email = "marta@wp.pl";
-        Patient patient = new Patient(email, "MySecret123", "CDE888434", "Marta", "Nowak", "405405405", LocalDate.of(2001, 2, 16));
-        PatientDTO request = new PatientDTO(email, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
-        Patient updatedPatient = new Patient(email, "MySecret123", "CDE888434", "Marta", "Nowak-Kowalska", "405405405", LocalDate.of(2001, 2, 16));
-        when(patientRepository.find(email)).thenReturn(Optional.of(patient));
-        when(patientRepository.edit(updatedPatient, email)).thenReturn(Optional.empty());
-
-        //when and then
-        PatientNotFoundException exception = Assertions.assertThrows(PatientNotFoundException.class, () -> patientService.edit(request, email));
-        Assertions.assertEquals("Patient with email " + email + " not found", exception.getMessage());
-        Assertions.assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
-        Mockito.verify(patientRepository).find(email);
-        Mockito.verify(patientRepository).edit(updatedPatient, email);
+        Mockito.verify(patientRepository).findByEmail(email);
+        Mockito.verify(patientRepository).findByEmail(newEmail);
+        Mockito.verify(patientRepository).save(updatedPatient);
     }
 
     @Test
     void get_DataIncorrect_PatientNotFoudExceptionThrow() {
         //given
         String email = "jan@gmail.com";
-        when(patientRepository.find(email)).thenReturn(Optional.empty());
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.empty());
 
         //when and then
         PatientNotFoundException exception = Assertions.assertThrows(PatientNotFoundException.class, () -> patientService.get(email));
         Assertions.assertEquals("Patient with email " + email + " not found", exception.getMessage());
         Assertions.assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
-        Mockito.verify(patientRepository).find(email);
+        Mockito.verify(patientRepository).findByEmail(email);
     }
 
     @Test
     void create_ProvidedEmailIsInUse_EmailAlreadyInUseException() {
         //given
         String email = "anna123@wp.pl";
-        Patient patient = new Patient(email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
+        Patient patient = new Patient(null, email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
         PatientDTO patientDTO = new PatientDTO(email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
-        when(patientRepository.find(email)).thenReturn(Optional.of(patient));
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.of(patient));
 
         //when and then
         EmailAlreadyInUseException exception = Assertions.assertThrows(EmailAlreadyInUseException.class, () -> patientService.create(patientDTO));
         Assertions.assertEquals("Email " + email + " is already in use", exception.getMessage());
         Assertions.assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
-        Mockito.verify(patientRepository).find(email);
+        Mockito.verify(patientRepository).findByEmail(email);
     }
 
     @Test
@@ -212,13 +194,16 @@ public class PatientServiceTest {
         //given
         String email = "anna123@wp.pl";
         UpdatePasswordDTO request = new UpdatePasswordDTO("NewSecret123");
-        when(patientRepository.updatePassword(email, request.password())).thenReturn(true);
+        Patient patient = new Patient(1L, email, "OldSecret123", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.of(patient));
 
         //when
         patientService.updatePassword(email, request);
 
         //then
-        Mockito.verify(patientRepository).updatePassword(email, request.password());
+        Assertions.assertEquals(request.password(), patient.getPassword());
+        Assertions.assertEquals(1L, patient.getId());
+        Mockito.verify(patientRepository).save(patient);
     }
 
     @Test
@@ -226,39 +211,40 @@ public class PatientServiceTest {
         //given
         String email = "anna123@wp.pl";
         UpdatePasswordDTO request = new UpdatePasswordDTO("NewSecret123");
-        when(patientRepository.updatePassword(email, request.password())).thenReturn(false);
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.empty());
 
         //when and then
         PatientNotFoundException exception = Assertions.assertThrows(PatientNotFoundException.class, () -> patientService.updatePassword(email, request));
         Assertions.assertEquals("Patient with email " + email + " not found", exception.getMessage());
         Assertions.assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
-        Mockito.verify(patientRepository).updatePassword(email, request.password());
+        Mockito.verify(patientRepository).findByEmail(email);
     }
 
     @Test
     void delete_PatientWithEmailFound_PatientSuccessfullyDeleted() {
         //given
         String email = "anna123@wp.pl";
-        when(patientRepository.remove(email)).thenReturn(true);
+        Patient patient = new Patient(1L, email, "Password1234", "CCC123123", "Anna", "Kowalska", "123500300", LocalDate.of(2000, 3, 3));
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.of(patient));
 
         //when
         patientService.delete(email);
 
         //then
-        Mockito.verify(patientRepository).remove(email);
+        Mockito.verify(patientRepository).delete(patient);
     }
 
     @Test
     void delete_PatientWithEmailNotFound_EmailNotFoundException() {
         //given
         String email = "anna123@wp.pl";
-        when(patientRepository.remove(email)).thenReturn(false);
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.empty());
 
         //when and then
         PatientNotFoundException exception = Assertions.assertThrows(PatientNotFoundException.class, () -> patientService.delete(email));
         Assertions.assertEquals("Patient with email " + email + " not found", exception.getMessage());
         Assertions.assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
-        Mockito.verify(patientRepository).remove(email);
+        Mockito.verify(patientRepository).findByEmail(email);
     }
 
     @Test
@@ -266,13 +252,13 @@ public class PatientServiceTest {
         //given
         String email = "marek999@gmail.com";
         PatientDTO request = new PatientDTO("marek999@gmail.com", "MySecret123", "CDE888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
-        when(patientRepository.find(email)).thenReturn(Optional.empty());
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.empty());
 
         //when and then
         PatientNotFoundException exception = Assertions.assertThrows(PatientNotFoundException.class, () -> patientService.edit(request, email));
         Assertions.assertEquals("Patient with email " + email + " not found", exception.getMessage());
         Assertions.assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
-        Mockito.verify(patientRepository).find(email);
+        Mockito.verify(patientRepository).findByEmail(email);
     }
 
     @Test
@@ -280,16 +266,16 @@ public class PatientServiceTest {
         //given
         String email = "marek999@gmail.com";
         PatientDTO request = new PatientDTO("marek777@gmail.com" , "MySecret123", "CDE888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
-        Patient patient = new Patient(email , "MyPassword123", "NNN888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
-        Patient otherPatient = new Patient("marek777@gmail.com", "OtherPassword123", "ABC123456", "Jan", "Kowalski", "123456789", LocalDate.of(1990, 1, 1));
-        when(patientRepository.find(email)).thenReturn(Optional.of(patient));
-        when(patientRepository.find(request.email())).thenReturn(Optional.of(otherPatient));
+        Patient patient = new Patient(null, email , "MyPassword123", "NNN888434", "Marek", "Nawrocki", "405405405", LocalDate.of(2001, 2, 16));
+        Patient otherPatient = new Patient(null, "marek777@gmail.com", "OtherPassword123", "ABC123456", "Jan", "Kowalski", "123456789", LocalDate.of(1990, 1, 1));
+        when(patientRepository.findByEmail(email)).thenReturn(Optional.of(patient));
+        when(patientRepository.findByEmail(request.email())).thenReturn(Optional.of(otherPatient));
 
         //when and then
         EmailAlreadyInUseException exception = Assertions.assertThrowsExactly(EmailAlreadyInUseException.class, () -> patientService.edit(request, email));
         Assertions.assertEquals("Email " + request.email() + " is already in use", exception.getMessage());
         Assertions.assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
-        Mockito.verify(patientRepository).find(email);
-        Mockito.verify(patientRepository).find(request.email());
+        Mockito.verify(patientRepository).findByEmail(email);
+        Mockito.verify(patientRepository).findByEmail(request.email());
     }
 }
