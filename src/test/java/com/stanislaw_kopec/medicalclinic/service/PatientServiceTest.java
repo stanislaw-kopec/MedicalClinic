@@ -48,7 +48,7 @@ public class PatientServiceTest {
         PatientDTO result = patientService.get(user.getEmail());
 
         //then
-        Assertions.assertEquals(new PatientDTO(1L, "ABC123456", LocalDate.of(1990, 1, 1)), result);
+        Assertions.assertEquals(new PatientDTO(10L, 1L, "ABC123456", LocalDate.of(1990, 1, 1)), result);
     }
 
     @Test
@@ -68,26 +68,26 @@ public class PatientServiceTest {
         when(patientRepository.findAll()).thenReturn(List.of(patient));
 
         //when and then
-        Assertions.assertEquals(List.of(new PatientDTO(1L, "ABC123456", LocalDate.of(1990, 1, 1))), patientService.findAll());
+        Assertions.assertEquals(List.of(new PatientDTO(10L, 1L, "ABC123456", LocalDate.of(1990, 1, 1))), patientService.findAll());
     }
 
     @Test
     void create_UserExists_PatientAssignedToUser() {
         //given
-        PatientDTO request = new PatientDTO(1L, "ABC123456", LocalDate.of(1990, 1, 1));
+        PatientDTO request = new PatientDTO(null, 1L, "ABC123456", LocalDate.of(1990, 1, 1));
         Patient toSave = new Patient(null, request.idCardNo(), request.birthday(), user);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(patientRepository.save(toSave)).thenReturn(patient);
 
         //when and then
-        Assertions.assertEquals(request, patientService.create(request));
+        Assertions.assertEquals(new PatientDTO(10L, request.userId(), request.idCardNo(), request.birthday()), patientService.create(request));
         Mockito.verify(patientRepository).save(toSave);
     }
 
     @Test
     void create_UserNotFound_ThrowsNotFound() {
         //given
-        PatientDTO request = new PatientDTO(1L, "ABC123456", LocalDate.of(1990, 1, 1));
+        PatientDTO request = new PatientDTO(null, 1L, "ABC123456", LocalDate.of(1990, 1, 1));
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
         //when and then
@@ -99,7 +99,7 @@ public class PatientServiceTest {
     @Test
     void create_UserAlreadyHasPatient_ThrowsConflict() {
         //given
-        PatientDTO request = new PatientDTO(1L, "ABC123456", LocalDate.of(1990, 1, 1));
+        PatientDTO request = new PatientDTO(null, 1L, "ABC123456", LocalDate.of(1990, 1, 1));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(patientRepository.existsByUserId(1L)).thenReturn(true);
 
@@ -111,13 +111,13 @@ public class PatientServiceTest {
     @Test
     void edit_SameUser_UpdatesProfileAndPreservesId() {
         //given
-        PatientDTO request = new PatientDTO(1L, "NEW123456", LocalDate.of(1991, 2, 2));
+        PatientDTO request = new PatientDTO(null, 1L, "NEW123456", LocalDate.of(1991, 2, 2));
         when(patientRepository.findByUserEmail(user.getEmail())).thenReturn(Optional.of(patient));
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(patientRepository.save(patient)).thenReturn(patient);
 
         //when and then
-        Assertions.assertEquals(request, patientService.edit(request, user.getEmail()));
+        Assertions.assertEquals(new PatientDTO(10L, request.userId(), request.idCardNo(), request.birthday()), patientService.edit(request, user.getEmail()));
         Assertions.assertEquals(10L, patient.getId());
         Assertions.assertEquals("NEW123456", patient.getIdCardNo());
         Assertions.assertEquals("Password123", user.getPassword());
@@ -128,14 +128,14 @@ public class PatientServiceTest {
     void edit_UnassignedUser_ReassignsProfile() {
         //given
         User other = new User(2L, "anna@example.com", "OtherPassword123", "Anna", "Nowak", "987654321");
-        PatientDTO request = new PatientDTO(2L, "NEW123456", LocalDate.of(1991, 2, 2));
+        PatientDTO request = new PatientDTO(null, 2L, "NEW123456", LocalDate.of(1991, 2, 2));
         when(patientRepository.findByUserEmail(user.getEmail())).thenReturn(Optional.of(patient));
         when(userRepository.findById(2L)).thenReturn(Optional.of(other));
         when(patientRepository.existsByUserId(2L)).thenReturn(false);
         when(patientRepository.save(patient)).thenReturn(patient);
 
         //when and then
-        Assertions.assertEquals(request, patientService.edit(request, user.getEmail()));
+        Assertions.assertEquals(new PatientDTO(10L, request.userId(), request.idCardNo(), request.birthday()), patientService.edit(request, user.getEmail()));
         Assertions.assertSame(other, patient.getUser());
         Assertions.assertEquals(10L, patient.getId());
     }
@@ -144,7 +144,7 @@ public class PatientServiceTest {
     void edit_UserAlreadyHasPatient_ThrowsConflict() {
         //given
         User other = new User(2L, "anna@example.com", "OtherPassword123", "Anna", "Nowak", "987654321");
-        PatientDTO request = new PatientDTO(2L, "NEW123456", LocalDate.of(1991, 2, 2));
+        PatientDTO request = new PatientDTO(null, 2L, "NEW123456", LocalDate.of(1991, 2, 2));
         when(patientRepository.findByUserEmail(user.getEmail())).thenReturn(Optional.of(patient));
         when(userRepository.findById(2L)).thenReturn(Optional.of(other));
         when(patientRepository.existsByUserId(2L)).thenReturn(true);
@@ -159,7 +159,7 @@ public class PatientServiceTest {
     @Test
     void edit_UserNotFound_ThrowsNotFound() {
         //given
-        PatientDTO request = new PatientDTO(2L, "NEW123456", LocalDate.of(1991, 2, 2));
+        PatientDTO request = new PatientDTO(null, 2L, "NEW123456", LocalDate.of(1991, 2, 2));
         when(patientRepository.findByUserEmail(user.getEmail())).thenReturn(Optional.of(patient));
         when(userRepository.findById(2L)).thenReturn(Optional.empty());
 
@@ -172,7 +172,7 @@ public class PatientServiceTest {
     @Test
     void edit_PatientNotFound_ThrowsNotFound() {
         //given
-        PatientDTO request = new PatientDTO(1L, "NEW123456", LocalDate.of(1991, 2, 2));
+        PatientDTO request = new PatientDTO(null, 1L, "NEW123456", LocalDate.of(1991, 2, 2));
         when(patientRepository.findByUserEmail(user.getEmail())).thenReturn(Optional.empty());
 
         //when and then

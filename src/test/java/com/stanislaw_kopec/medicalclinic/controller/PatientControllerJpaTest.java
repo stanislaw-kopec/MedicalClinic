@@ -59,6 +59,7 @@ public class PatientControllerJpaTest {
         //when and then
         mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(requestJson))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.userId").value(user.getId()))
                 .andExpect(jsonPath("$.password").doesNotExist());
         Patient stored = patientRepository.findByUserId(user.getId()).orElseThrow();

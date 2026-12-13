@@ -36,7 +36,7 @@ public class PatientControllerTest {
             {"userId":1,"idCardNo":"ABC123456","birthday":"1990-01-01"}
             """;
     private final String email = "jan@example.com";
-    private final PatientDTO profile = new PatientDTO(1L, "ABC123456", LocalDate.of(1990, 1, 1));
+    private final PatientDTO profile = new PatientDTO(null, 1L, "ABC123456", LocalDate.of(1990, 1, 1));
 
     @MockitoBean
     private PatientService patientService;
