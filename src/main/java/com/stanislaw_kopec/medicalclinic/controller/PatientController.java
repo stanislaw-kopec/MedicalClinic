@@ -1,7 +1,6 @@
 package com.stanislaw_kopec.medicalclinic.controller;
 
 import com.stanislaw_kopec.medicalclinic.dto.PatientDTO;
-import com.stanislaw_kopec.medicalclinic.dto.UpdatePasswordDTO;
 import com.stanislaw_kopec.medicalclinic.service.PatientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -46,11 +45,4 @@ public class PatientController {
         return patientService.edit(request, email);
     }
 
-    @PatchMapping("/{email}/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updatePassword(
-            @PathVariable String email,
-            @Valid @RequestBody UpdatePasswordDTO request) {
-        patientService.updatePassword(email, request);
-    }
 }
