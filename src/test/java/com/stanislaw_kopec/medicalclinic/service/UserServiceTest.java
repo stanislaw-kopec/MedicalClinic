@@ -4,10 +4,12 @@ import com.stanislaw_kopec.medicalclinic.dto.UpdatePasswordDTO;
 import com.stanislaw_kopec.medicalclinic.dto.UserDTO;
 import com.stanislaw_kopec.medicalclinic.exception.EmailAlreadyInUseException;
 import com.stanislaw_kopec.medicalclinic.exception.UserHasPatientException;
+import com.stanislaw_kopec.medicalclinic.exception.UserHasDoctorException;
 import com.stanislaw_kopec.medicalclinic.exception.UserNotFoundException;
 import com.stanislaw_kopec.medicalclinic.mapper.UserMapper;
 import com.stanislaw_kopec.medicalclinic.model.User;
 import com.stanislaw_kopec.medicalclinic.repository.PatientRepository;
+import com.stanislaw_kopec.medicalclinic.repository.DoctorRepository;
 import com.stanislaw_kopec.medicalclinic.repository.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +26,7 @@ import static org.mockito.Mockito.when;
 public class UserServiceTest {
 
     private PatientRepository patientRepository;
+    private DoctorRepository doctorRepository;
     private UserRepository userRepository;
     private UserService userService;
     private User user;
@@ -31,9 +34,10 @@ public class UserServiceTest {
     @BeforeEach
     public void setup() {
         patientRepository = Mockito.mock(PatientRepository.class);
+        doctorRepository = Mockito.mock(DoctorRepository.class);
         userRepository = Mockito.mock(UserRepository.class);
         user = new User(1L, "jan@example.com", "Password123", "Jan", "Kowalski", "123456789");
-        userService = new UserService(userRepository, Mappers.getMapper(UserMapper.class), patientRepository);
+        userService = new UserService(userRepository, Mappers.getMapper(UserMapper.class), patientRepository, doctorRepository);
     }
 
     @Test
@@ -184,6 +188,18 @@ public class UserServiceTest {
         //when and then
         UserNotFoundException exception = Assertions.assertThrows(UserNotFoundException.class, () -> userService.delete(1L));
         Assertions.assertEquals(HttpStatus.NOT_FOUND, exception.getHttpStatus());
+    }
+
+    @Test
+    void delete_UserWithDoctor_ThrowsConflict() {
+        //given
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(doctorRepository.existsByUserId(1L)).thenReturn(true);
+
+        //when and then
+        UserHasDoctorException exception = Assertions.assertThrows(UserHasDoctorException.class, () -> userService.delete(1L));
+        Assertions.assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        Mockito.verify(userRepository, Mockito.never()).delete(user);
     }
 
     @Test
