@@ -16,6 +16,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mockito;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
@@ -66,10 +70,20 @@ public class UserServiceTest {
     @Test
     void findAll_UsersExist_ReturnsUsersWithoutPasswords() {
         //given
-        when(userRepository.findAll()).thenReturn(List.of(user));
+        Pageable pageable = PageRequest.of(1, 1);
+        when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(user), pageable, 3));
 
-        //when and then
-        Assertions.assertEquals(List.of(new UserDTO(1L, user.getEmail(), null, "Jan", "Kowalski", "123456789")), userService.findAll());
+        //when
+        Page<UserDTO> result = userService.findAll(pageable);
+
+        //then
+        Assertions.assertAll(
+                () -> Assertions.assertEquals(List.of(new UserDTO(1L, user.getEmail(), null, "Jan", "Kowalski", "123456789")), result.getContent()),
+                () -> Assertions.assertEquals(1, result.getNumber()),
+                () -> Assertions.assertEquals(1, result.getSize()),
+                () -> Assertions.assertEquals(3L, result.getTotalElements())
+        );
+        Mockito.verify(userRepository).findAll(pageable);
     }
 
     @Test

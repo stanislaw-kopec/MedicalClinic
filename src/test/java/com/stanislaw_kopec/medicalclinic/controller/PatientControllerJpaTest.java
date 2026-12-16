@@ -113,7 +113,7 @@ public class PatientControllerJpaTest {
                 .andExpect(jsonPath("$.idCardNo").value("ABC123456"));
         mockMvc.perform(get("/patients"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(jsonPath("$.content", hasSize(1)));
     }
 
     @Test

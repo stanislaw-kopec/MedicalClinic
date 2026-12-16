@@ -1,13 +1,14 @@
 package com.stanislaw_kopec.medicalclinic.controller;
 
 import com.stanislaw_kopec.medicalclinic.dto.DoctorDTO;
+import com.stanislaw_kopec.medicalclinic.dto.PageDTO;
 import com.stanislaw_kopec.medicalclinic.service.DoctorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -17,8 +18,8 @@ public class DoctorController {
     private final DoctorService doctorService;
 
     @GetMapping
-    public List<DoctorDTO> getAll() {
-        return doctorService.findAll();
+    public PageDTO<DoctorDTO> getAll(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return PageDTO.from(doctorService.findAll(pageable));
     }
 
     @PostMapping

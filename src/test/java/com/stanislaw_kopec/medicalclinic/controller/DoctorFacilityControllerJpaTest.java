@@ -117,9 +117,9 @@ public class DoctorFacilityControllerJpaTest {
         //when and then
         mockMvc.perform(get("/facilities"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value(facility.getId()))
-                .andExpect(jsonPath("$[0].name").value("Centrum Zdrowia"));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(facility.getId()))
+                .andExpect(jsonPath("$.content[0].name").value("Centrum Zdrowia"));
     }
 
     @Test
@@ -180,12 +180,12 @@ public class DoctorFacilityControllerJpaTest {
         //when and then
         mockMvc.perform(get("/doctors"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].id").value(doctor.getId()))
-                .andExpect(jsonPath("$[0].userId").value(user.getId()))
-                .andExpect(jsonPath("$[0].specialization").value("Kardiologia"))
-                .andExpect(jsonPath("$[0].facilities", hasSize(0)))
-                .andExpect(jsonPath("$[0].password").doesNotExist());
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(doctor.getId()))
+                .andExpect(jsonPath("$.content[0].userId").value(user.getId()))
+                .andExpect(jsonPath("$.content[0].specialization").value("Kardiologia"))
+                .andExpect(jsonPath("$.content[0].facilities", hasSize(0)))
+                .andExpect(jsonPath("$.content[0].password").doesNotExist());
     }
 
     @Test
@@ -210,9 +210,9 @@ public class DoctorFacilityControllerJpaTest {
         Assertions.assertEquals(4L, jdbcTemplate.queryForObject("select count(*) from doctor_facilities", Long.class));
         mockMvc.perform(get("/doctors"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].facilities", hasSize(2)))
-                .andExpect(jsonPath("$[1].facilities", hasSize(2)));
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].facilities", hasSize(2)))
+                .andExpect(jsonPath("$.content[1].facilities", hasSize(2)));
         Assertions.assertEquals(2L, facilityRepository.count());
         Assertions.assertEquals(2L, doctorRepository.count());
     }

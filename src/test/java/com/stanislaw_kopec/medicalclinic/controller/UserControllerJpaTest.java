@@ -78,8 +78,8 @@ public class UserControllerJpaTest {
                 .andExpect(jsonPath("$.password").doesNotExist());
         mockMvc.perform(get("/users"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].password").doesNotExist());
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].password").doesNotExist());
     }
 
     @Test

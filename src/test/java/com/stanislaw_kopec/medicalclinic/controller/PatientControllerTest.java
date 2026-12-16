@@ -9,6 +9,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,6 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 public class PatientControllerTest {
+
+    private final Pageable pageable = PageRequest.of(0, 20, Sort.by("id"));
 
     private static final String PROFILE_JSON = """
             {"userId":1,"idCardNo":"ABC123456","birthday":"1990-01-01"}
@@ -72,20 +79,20 @@ public class PatientControllerTest {
     @Test
     void getAll_ProfilesExist_ReturnsProfiles() throws Exception {
         //given
-        when(patientService.findAll()).thenReturn(List.of(profile));
+        when(patientService.findAll(pageable)).thenReturn(new PageImpl<>(List.of(profile), pageable, 1));
 
         //when and then
-        mockMvc.perform(get("/patients")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1))).andExpect(jsonPath("$[0].userId").value(1));
+        mockMvc.perform(get("/patients")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(1))).andExpect(jsonPath("$.content[0].userId").value(1));
     }
 
     @Test
     void getAll_NoProfiles_ReturnsEmptyList() throws Exception {
         //given
-        when(patientService.findAll()).thenReturn(List.of());
+        when(patientService.findAll(pageable)).thenReturn(Page.empty(pageable));
 
         //when and then
-        mockMvc.perform(get("/patients")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
-        verify(patientService).findAll();
+        mockMvc.perform(get("/patients")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(0)));
+        verify(patientService).findAll(pageable);
     }
 
     @Test

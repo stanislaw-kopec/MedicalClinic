@@ -5,10 +5,10 @@ import com.stanislaw_kopec.medicalclinic.exception.FacilityNameAlreadyInUseExcep
 import com.stanislaw_kopec.medicalclinic.mapper.FacilityMapper;
 import com.stanislaw_kopec.medicalclinic.repository.FacilityRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -18,8 +18,8 @@ public class FacilityService {
     private final FacilityMapper facilityMapper;
 
     @Transactional(readOnly = true)
-    public List<FacilityDTO> findAll() {
-        return facilityRepository.findAll().stream().map(facilityMapper::toDTO).toList();
+    public Page<FacilityDTO> findAll(Pageable pageable) {
+        return facilityRepository.findAll(pageable).map(facilityMapper::toDTO);
     }
 
     @Transactional

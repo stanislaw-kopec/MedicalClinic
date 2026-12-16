@@ -13,8 +13,6 @@ import java.util.Optional;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
-    List<Appointment> findAllByOrderByStartTimeAsc();
-
     List<Appointment> findByDoctorIdAndPatientIsNullAndStartTimeAfterOrderByStartTimeAsc(Long doctorId, LocalDateTime now);
 
     List<Appointment> findByPatientIdOrderByStartTimeAsc(Long patientId);

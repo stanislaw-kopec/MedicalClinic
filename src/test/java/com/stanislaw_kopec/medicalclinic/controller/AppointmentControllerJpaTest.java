@@ -213,7 +213,7 @@ public class AppointmentControllerJpaTest {
                 .andExpect(jsonPath("$.patientId").value(patient.getId()));
         mockMvc.perform(get("/appointments"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)));
+                .andExpect(jsonPath("$.content", hasSize(1)));
     }
 
     @Test

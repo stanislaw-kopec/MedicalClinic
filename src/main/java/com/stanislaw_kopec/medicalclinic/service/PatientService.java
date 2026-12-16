@@ -10,10 +10,10 @@ import com.stanislaw_kopec.medicalclinic.model.User;
 import com.stanislaw_kopec.medicalclinic.repository.PatientRepository;
 import com.stanislaw_kopec.medicalclinic.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -24,10 +24,8 @@ public class PatientService {
     private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
-    public List<PatientDTO> findAll() {
-        return patientRepository.findAll().stream()
-                .map(patientMapper::toDTO)
-                .toList();
+    public Page<PatientDTO> findAll(Pageable pageable) {
+        return patientRepository.findAll(pageable).map(patientMapper::toDTO);
     }
 
     @Transactional(readOnly = true)

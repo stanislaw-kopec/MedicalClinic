@@ -10,6 +10,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 public class UserControllerTest {
+
+    private final Pageable pageable = PageRequest.of(0, 20, Sort.by("id"));
 
     private static final String USER_JSON = """
             {"email":"jan@example.com","password":"Password123","firstName":"Jan","lastName":"Kowalski","phoneNumber":"123456789"}
@@ -72,21 +79,21 @@ public class UserControllerTest {
     @Test
     void getAll_UsersExist_ReturnsUsers() throws Exception {
         //given
-        when(userService.findAll()).thenReturn(List.of(response));
+        when(userService.findAll(pageable)).thenReturn(new PageImpl<>(List.of(response), pageable, 1));
 
         //when and then
-        mockMvc.perform(get("/users")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].email").value("jan@example.com")).andExpect(jsonPath("$[0].password").doesNotExist());
+        mockMvc.perform(get("/users")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].email").value("jan@example.com")).andExpect(jsonPath("$.content[0].password").doesNotExist());
     }
 
     @Test
     void getAll_NoUsers_ReturnsEmptyList() throws Exception {
         //given
-        when(userService.findAll()).thenReturn(List.of());
+        when(userService.findAll(pageable)).thenReturn(Page.empty(pageable));
 
         //when and then
-        mockMvc.perform(get("/users")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
-        verify(userService).findAll();
+        mockMvc.perform(get("/users")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(0)));
+        verify(userService).findAll(pageable);
     }
 
     @Test

@@ -11,6 +11,8 @@ import com.stanislaw_kopec.medicalclinic.repository.AppointmentRepository;
 import com.stanislaw_kopec.medicalclinic.repository.DoctorRepository;
 import com.stanislaw_kopec.medicalclinic.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +31,8 @@ public class AppointmentService {
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    public List<AppointmentDTO> findAll() {
-        return appointmentRepository.findAllByOrderByStartTimeAsc().stream().map(appointmentMapper::toDTO).toList();
+    public Page<AppointmentDTO> findAll(Pageable pageable) {
+        return appointmentRepository.findAll(pageable).map(appointmentMapper::toDTO);
     }
 
     @Transactional(readOnly = true)

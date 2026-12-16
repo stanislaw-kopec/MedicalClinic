@@ -1,14 +1,15 @@
 package com.stanislaw_kopec.medicalclinic.controller;
 
 import com.stanislaw_kopec.medicalclinic.dto.AppointmentDTO;
+import com.stanislaw_kopec.medicalclinic.dto.PageDTO;
 import com.stanislaw_kopec.medicalclinic.dto.AppointmentReservationDTO;
 import com.stanislaw_kopec.medicalclinic.service.AppointmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -18,8 +19,8 @@ public class AppointmentController {
     private final AppointmentService appointmentService;
 
     @GetMapping
-    public List<AppointmentDTO> getAll() {
-        return appointmentService.findAll();
+    public PageDTO<AppointmentDTO> getAll(@PageableDefault(size = 20, sort = {"startTime", "id"}) Pageable pageable) {
+        return PageDTO.from(appointmentService.findAll(pageable));
     }
 
     @GetMapping("/{id}")

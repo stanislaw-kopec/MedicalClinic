@@ -14,6 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mockito;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDate;
@@ -65,10 +69,20 @@ public class PatientServiceTest {
     @Test
     void findAll_PatientsExist_ReturnsProfiles() {
         //given
-        when(patientRepository.findAll()).thenReturn(List.of(patient));
+        Pageable pageable = PageRequest.of(1, 1);
+        when(patientRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(patient), pageable, 3));
 
-        //when and then
-        Assertions.assertEquals(List.of(new PatientDTO(10L, 1L, "ABC123456", LocalDate.of(1990, 1, 1))), patientService.findAll());
+        //when
+        Page<PatientDTO> result = patientService.findAll(pageable);
+
+        //then
+        Assertions.assertAll(
+                () -> Assertions.assertEquals(List.of(new PatientDTO(10L, 1L, "ABC123456", LocalDate.of(1990, 1, 1))), result.getContent()),
+                () -> Assertions.assertEquals(1, result.getNumber()),
+                () -> Assertions.assertEquals(1, result.getSize()),
+                () -> Assertions.assertEquals(3L, result.getTotalElements())
+        );
+        Mockito.verify(patientRepository).findAll(pageable);
     }
 
     @Test
