@@ -17,7 +17,6 @@ public class FacilityService {
     private final FacilityRepository facilityRepository;
     private final FacilityMapper facilityMapper;
 
-    @Transactional(readOnly = true)
     public Page<FacilityDTO> findAll(Pageable pageable) {
         return facilityRepository.findAll(pageable).map(facilityMapper::toDTO);
     }

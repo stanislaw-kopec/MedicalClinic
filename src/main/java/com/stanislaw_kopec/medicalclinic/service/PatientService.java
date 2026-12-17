@@ -23,12 +23,10 @@ public class PatientService {
     private final PatientMapper patientMapper;
     private final UserRepository userRepository;
 
-    @Transactional(readOnly = true)
     public Page<PatientDTO> findAll(Pageable pageable) {
         return patientRepository.findAll(pageable).map(patientMapper::toDTO);
     }
 
-    @Transactional(readOnly = true)
     public PatientDTO get(String email) {
         Patient patient = patientRepository.findByUserEmail(email)
                 .orElseThrow(() -> new PatientNotFoundException("Patient with email " + email + " not found"));

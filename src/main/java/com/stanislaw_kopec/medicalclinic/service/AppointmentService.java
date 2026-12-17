@@ -30,12 +30,10 @@ public class AppointmentService {
     private final AppointmentMapper appointmentMapper;
     private final Clock clock;
 
-    @Transactional(readOnly = true)
     public Page<AppointmentDTO> findAll(Pageable pageable) {
         return appointmentRepository.findAll(pageable).map(appointmentMapper::toDTO);
     }
 
-    @Transactional(readOnly = true)
     public AppointmentDTO get(Long id) {
         return appointmentMapper.toDTO(appointmentRepository.findById(id)
                 .orElseThrow(() -> new AppointmentNotFoundException(id)));
@@ -95,7 +93,6 @@ public class AppointmentService {
         return appointmentMapper.toDTO(appointment);
     }
 
-    @Transactional(readOnly = true)
     public List<AppointmentDTO> findAvailable(Long doctorId) {
         if (!doctorRepository.existsById(doctorId)) {
             throw new DoctorNotFoundException(doctorId);
@@ -104,7 +101,6 @@ public class AppointmentService {
                 .stream().map(appointmentMapper::toDTO).toList();
     }
 
-    @Transactional(readOnly = true)
     public List<AppointmentDTO> findByPatient(Long patientId) {
         if (!patientRepository.existsById(patientId)) {
             throw new PatientNotFoundException("Patient with id " + patientId + " not found");
