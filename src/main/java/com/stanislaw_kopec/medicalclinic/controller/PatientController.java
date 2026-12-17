@@ -1,14 +1,14 @@
 package com.stanislaw_kopec.medicalclinic.controller;
 
 import com.stanislaw_kopec.medicalclinic.dto.PatientDTO;
-import com.stanislaw_kopec.medicalclinic.dto.UpdatePasswordDTO;
+import com.stanislaw_kopec.medicalclinic.dto.PageDTO;
 import com.stanislaw_kopec.medicalclinic.service.PatientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -18,8 +18,8 @@ public class PatientController {
     private final PatientService patientService;
 
     @GetMapping
-    public List<PatientDTO> getAll() {
-        return patientService.findAll();
+    public PageDTO<PatientDTO> getAll(@PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return PageDTO.from(patientService.findAll(pageable));
     }
 
     @GetMapping("/{email}")
@@ -46,11 +46,4 @@ public class PatientController {
         return patientService.edit(request, email);
     }
 
-    @PatchMapping("/{email}/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updatePassword(
-            @PathVariable String email,
-            @Valid @RequestBody UpdatePasswordDTO request) {
-        patientService.updatePassword(email, request);
-    }
 }
