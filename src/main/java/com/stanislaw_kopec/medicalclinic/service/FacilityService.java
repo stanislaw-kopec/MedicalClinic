@@ -5,12 +5,14 @@ import com.stanislaw_kopec.medicalclinic.exception.FacilityNameAlreadyInUseExcep
 import com.stanislaw_kopec.medicalclinic.mapper.FacilityMapper;
 import com.stanislaw_kopec.medicalclinic.repository.FacilityRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class FacilityService {
 
@@ -26,6 +28,9 @@ public class FacilityService {
         if (facilityRepository.existsByName(request.name())) {
             throw new FacilityNameAlreadyInUseException(request.name());
         }
-        return facilityMapper.toDTO(facilityRepository.save(facilityMapper.toFacility(request)));
+        log.info("Creating facility");
+        FacilityDTO result = facilityMapper.toDTO(facilityRepository.save(facilityMapper.toFacility(request)));
+        log.info("Finished creating facility {}", result.id());
+        return result;
     }
 }

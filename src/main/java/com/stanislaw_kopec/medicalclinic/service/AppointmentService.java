@@ -11,6 +11,7 @@ import com.stanislaw_kopec.medicalclinic.repository.AppointmentRepository;
 import com.stanislaw_kopec.medicalclinic.repository.DoctorRepository;
 import com.stanislaw_kopec.medicalclinic.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AppointmentService {
 
@@ -47,7 +49,10 @@ public class AppointmentService {
         validateDoctorAvailability(doctor.getId(), request.startTime(), request.endTime(), 0L);
         Appointment appointment = appointmentMapper.toAppointment(request);
         appointment.setDoctor(doctor);
-        return appointmentMapper.toDTO(appointmentRepository.save(appointment));
+        log.info("Creating appointment for doctor {}", doctor.getId());
+        AppointmentDTO result = appointmentMapper.toDTO(appointmentRepository.save(appointment));
+        log.info("Finished creating appointment {}", result.id());
+        return result;
     }
 
     @Transactional
@@ -61,17 +66,22 @@ public class AppointmentService {
                 .orElseThrow(() -> new DoctorNotFoundException(request.doctorId()));
         validateTime(request.startTime(), request.endTime());
         validateDoctorAvailability(doctor.getId(), request.startTime(), request.endTime(), id);
+        log.info("Updating appointment {}", id);
         appointment.setStartTime(request.startTime());
         appointment.setEndTime(request.endTime());
         appointment.setDoctor(doctor);
-        return appointmentMapper.toDTO(appointment);
+        AppointmentDTO result = appointmentMapper.toDTO(appointment);
+        log.info("Finished updating appointment {}", id);
+        return result;
     }
 
     @Transactional
     public void delete(Long id) {
         Appointment appointment = appointmentRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new AppointmentNotFoundException(id));
+        log.info("Deleting appointment {}", id);
         appointmentRepository.delete(appointment);
+        log.info("Finished deleting appointment {}", id);
     }
 
     @Transactional
@@ -89,8 +99,11 @@ public class AppointmentService {
         if (appointmentRepository.overlapsPatient(patient.getId(), appointment.getStartTime(), appointment.getEndTime())) {
             throw new AppointmentConflictException("Patient already has an appointment at this time");
         }
+        log.info("Reserving appointment {} for patient {}", id, patient.getId());
         appointment.setPatient(patient);
-        return appointmentMapper.toDTO(appointment);
+        AppointmentDTO result = appointmentMapper.toDTO(appointment);
+        log.info("Finished reserving appointment {} for patient {}", id, patient.getId());
+        return result;
     }
 
     public List<AppointmentDTO> findAvailable(Long doctorId) {

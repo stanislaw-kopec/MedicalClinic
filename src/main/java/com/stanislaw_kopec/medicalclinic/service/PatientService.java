@@ -10,12 +10,14 @@ import com.stanislaw_kopec.medicalclinic.model.User;
 import com.stanislaw_kopec.medicalclinic.repository.PatientRepository;
 import com.stanislaw_kopec.medicalclinic.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class PatientService {
 
@@ -42,14 +44,19 @@ public class PatientService {
         }
         Patient patient = patientMapper.toPatient(request);
         patient.setUser(user);
-        return patientMapper.toDTO(patientRepository.save(patient));
+        log.info("Creating patient profile for user {}", user.getId());
+        PatientDTO result = patientMapper.toDTO(patientRepository.save(patient));
+        log.info("Finished creating patient {}", result.id());
+        return result;
     }
 
     @Transactional
     public void delete(String email) {
         Patient patient = patientRepository.findByUserEmail(email)
                 .orElseThrow(() -> new PatientNotFoundException("Patient with email " + email + " not found"));
+        log.info("Deleting patient {}", patient.getId());
         patientRepository.delete(patient);
+        log.info("Finished deleting patient {}", patient.getId());
     }
 
     @Transactional
@@ -61,10 +68,13 @@ public class PatientService {
         if (!patient.getUser().getId().equals(user.getId()) && patientRepository.existsByUserId(user.getId())) {
             throw new UserAlreadyHasPatientException(user.getId());
         }
+        log.info("Updating patient {}", patient.getId());
         patient.setUser(user);
         patient.setIdCardNo(request.idCardNo());
         patient.setBirthday(request.birthday());
-        return patientMapper.toDTO(patientRepository.save(patient));
+        PatientDTO result = patientMapper.toDTO(patientRepository.save(patient));
+        log.info("Finished updating patient {}", patient.getId());
+        return result;
     }
 
 }

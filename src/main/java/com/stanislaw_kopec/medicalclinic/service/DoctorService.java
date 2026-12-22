@@ -13,12 +13,14 @@ import com.stanislaw_kopec.medicalclinic.repository.DoctorRepository;
 import com.stanislaw_kopec.medicalclinic.repository.FacilityRepository;
 import com.stanislaw_kopec.medicalclinic.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class DoctorService {
 
@@ -41,7 +43,10 @@ public class DoctorService {
         }
         Doctor doctor = doctorMapper.toDoctor(request);
         doctor.setUser(user);
-        return doctorMapper.toDTO(doctorRepository.save(doctor));
+        log.info("Creating doctor profile for user {}", user.getId());
+        DoctorDTO result = doctorMapper.toDTO(doctorRepository.save(doctor));
+        log.info("Finished creating doctor {}", result.id());
+        return result;
     }
 
     @Transactional
@@ -50,6 +55,8 @@ public class DoctorService {
                 .orElseThrow(() -> new DoctorNotFoundException(doctorId));
         Facility facility = facilityRepository.findById(facilityId)
                 .orElseThrow(() -> new FacilityNotFoundException(facilityId));
+        log.info("Assigning facility {} to doctor {}", facilityId, doctorId);
         doctor.getFacilities().add(facility);
+        log.info("Finished assigning facility {} to doctor {}", facilityId, doctorId);
     }
 }
