@@ -1,14 +1,19 @@
 package com.stanislaw_kopec.medicalclinic.controller;
 
 import com.stanislaw_kopec.medicalclinic.dto.PatientDTO;
-import com.stanislaw_kopec.medicalclinic.dto.UpdatePasswordDTO;
-import com.stanislaw_kopec.medicalclinic.exception.EmailAlreadyInUseException;
 import com.stanislaw_kopec.medicalclinic.exception.PatientNotFoundException;
+import com.stanislaw_kopec.medicalclinic.exception.UserAlreadyHasPatientException;
+import com.stanislaw_kopec.medicalclinic.exception.UserNotFoundException;
 import com.stanislaw_kopec.medicalclinic.service.PatientService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,7 +27,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -33,288 +37,169 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 public class PatientControllerTest {
 
-    private static final String CREATE_REQUEST_JSON = """
-            {
-              "email": "jan123@fmail.com",
-              "password": "Password1234",
-              "idCardNo": "ABC777888",
-              "firstName": "Jan",
-              "lastName": "Kowalski",
-              "phoneNumber": "222333444",
-              "birthday": "2002-12-14"
-            }
+    private final Pageable pageable = PageRequest.of(0, 20, Sort.by("id"));
+
+    private static final String PROFILE_JSON = """
+            {"userId":1,"idCardNo":"ABC123456","birthday":"1990-01-01"}
             """;
+    private final String email = "jan@example.com";
+    private final PatientDTO profile = new PatientDTO(null, 1L, "ABC123456", LocalDate.of(1990, 1, 1));
 
     @MockitoBean
     private PatientService patientService;
-
     @Autowired
     private MockMvc mockMvc;
 
     @Test
-    void get_PatientWithEmailFound_ReturnsOkAndPatientJson() throws Exception {
+    void get_PatientFound_ReturnsProfile() throws Exception {
         //given
-        String email = "jan@wp.pl";
-        PatientDTO patient = new PatientDTO(email, null, "CCS343434", "Jan", "Kowalski", "111222333", LocalDate.of(2000, 4, 21));
-        when(patientService.get(email)).thenReturn(patient);
+        when(patientService.get(email)).thenReturn(profile);
 
         //when and then
         mockMvc.perform(get("/patients/{email}", email).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$").isMap())
-                .andExpect(jsonPath("$.email").value(email))
-                .andExpect(jsonPath("$.idCardNo").value("CCS343434"))
-                .andExpect(jsonPath("$.firstName").value("Jan"))
-                .andExpect(jsonPath("$.lastName").value("Kowalski"))
-                .andExpect(jsonPath("$.phoneNumber").value("111222333"))
-                .andExpect(jsonPath("$.birthday").value("2000-04-21"))
+                .andExpect(jsonPath("$.userId").value(1))
+                .andExpect(jsonPath("$.idCardNo").value("ABC123456"))
+                .andExpect(jsonPath("$.birthday").value("1990-01-01"))
+                .andExpect(jsonPath("$.email").doesNotExist())
                 .andExpect(jsonPath("$.password").doesNotExist());
         verify(patientService).get(email);
     }
 
     @Test
-    void get_PatientWithEmailNotFound_ReturnsNotFoundException() throws Exception {
+    void get_PatientNotFound_ReturnsNotFound() throws Exception {
         //given
-        String email = "marek1234@gmail.com";
         String message = "Patient with email " + email + " not found";
         when(patientService.get(email)).thenThrow(new PatientNotFoundException(message));
 
         //when and then
-        mockMvc.perform(get("/patients/{email}", email).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.message").value(message));
-        verify(patientService).get(email);
+        mockMvc.perform(get("/patients/{email}", email)).andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value(message));
     }
 
     @Test
-    void getAll_DataCorrect_ReturnsOkAndPatientJson() throws Exception {
+    void getAll_ProfilesExist_ReturnsProfiles() throws Exception {
         //given
-        List<PatientDTO> patients = List.of(
-            new PatientDTO("jan@wp.pl", null, "CCS343434", "Jan", "Kowalski", "111222333", LocalDate.of(2000, 4, 21)),
-            new PatientDTO("anna@gmail.com", null, "NDS111444", "Anna", "Wanna", "987987987", LocalDate.of(2002, 12, 14)));
-        when(patientService.findAll()).thenReturn(patients);
+        when(patientService.findAll(pageable)).thenReturn(new PageImpl<>(List.of(profile), pageable, 1));
 
         //when and then
-        mockMvc.perform(get("/patients").accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].email").value("jan@wp.pl"))
-                .andExpect(jsonPath("$[0].idCardNo").value("CCS343434"))
-                .andExpect(jsonPath("$[0].firstName").value("Jan"))
-                .andExpect(jsonPath("$[0].lastName").value("Kowalski"))
-                .andExpect(jsonPath("$[0].phoneNumber").value("111222333"))
-                .andExpect(jsonPath("$[0].birthday").value("2000-04-21"))
-                .andExpect(jsonPath("$[0].password").doesNotExist())
-                .andExpect(jsonPath("$[1].email").value("anna@gmail.com"))
-                .andExpect(jsonPath("$[1].idCardNo").value("NDS111444"))
-                .andExpect(jsonPath("$[1].firstName").value("Anna"))
-                .andExpect(jsonPath("$[1].lastName").value("Wanna"))
-                .andExpect(jsonPath("$[1].phoneNumber").value("987987987"))
-                .andExpect(jsonPath("$[1].birthday").value("2002-12-14"))
-                .andExpect(jsonPath("$[1].password").doesNotExist());
-        verify(patientService).findAll();
+        mockMvc.perform(get("/patients")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(1))).andExpect(jsonPath("$.content[0].userId").value(1));
     }
 
     @Test
-    void getAll_NoData_ReturnsBlankList() throws Exception {
+    void getAll_NoProfiles_ReturnsEmptyList() throws Exception {
         //given
-        List<PatientDTO> patients = List.of();
-        when(patientService.findAll()).thenReturn(patients);
+        when(patientService.findAll(pageable)).thenReturn(Page.empty(pageable));
 
         //when and then
-        mockMvc.perform(get("/patients").accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$", hasSize(0)));
-        verify(patientService).findAll();
+        mockMvc.perform(get("/patients")).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(0)));
+        verify(patientService).findAll(pageable);
     }
 
     @Test
-    void create_DataCorrect_ReturnsCreatedAndPatientJson() throws Exception {
+    void create_UserExists_ReturnsCreated() throws Exception {
         //given
-        PatientDTO patient = new PatientDTO("jan123@fmail.com", "Password1234", "ABC777888", "Jan", "Kowalski", "222333444", LocalDate.of(2002, 12, 14));
-        when(patientService.create(patient)).thenReturn(patient);
+        when(patientService.create(profile)).thenReturn(profile);
 
         //when and then
-        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(CREATE_REQUEST_JSON))
-                .andExpect(status().isCreated())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$").isMap())
-                .andExpect(jsonPath("$.email").value("jan123@fmail.com"))
-                .andExpect(jsonPath("$.idCardNo").value("ABC777888"))
-                .andExpect(jsonPath("$.firstName").value("Jan"))
-                .andExpect(jsonPath("$.lastName").value("Kowalski"))
-                .andExpect(jsonPath("$.phoneNumber").value("222333444"))
-                .andExpect(jsonPath("$.birthday").value("2002-12-14"))
-                .andExpect(jsonPath("$.password").doesNotExist());
-        verify(patientService).create(patient);
+        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.userId").value(1));
+        verify(patientService).create(profile);
     }
 
     @Test
-    void create_EmailAlreadyInUse_ReturnsConflictAndErrorMessage() throws Exception {
+    void create_UserNotFound_ReturnsNotFound() throws Exception {
         //given
-        PatientDTO request = new PatientDTO("jan123@fmail.com", "Password1234", "ABC777888", "Jan", "Kowalski", "222333444", LocalDate.of(2002, 12, 14));
-        String message = "Email " + request.email() + " is already in use";
-        when(patientService.create(request)).thenThrow(new EmailAlreadyInUseException(message));
+        when(patientService.create(profile)).thenThrow(new UserNotFoundException(1L));
 
         //when and then
-        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(CREATE_REQUEST_JSON))
-                .andExpect(status().isConflict())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.message").value(message));
-        verify(patientService).create(request);
+        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value("User with id 1 not found"));
     }
 
     @Test
-    void delete_PatientWithEmailFound_ReturnsNoContent() throws Exception {
+    void create_UserAlreadyHasPatient_ReturnsConflict() throws Exception {
         //given
-        String email = "jan@wp.pl";
+        when(patientService.create(profile)).thenThrow(new UserAlreadyHasPatientException(1L));
 
         //when and then
-        mockMvc.perform(delete("/patients/{email}", email))
-                .andExpect(status().isNoContent())
-                .andExpect(content().string(""));
+        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("User with id 1 already has a patient profile"));
+    }
+
+    @Test
+    void create_MissingUserId_ReturnsBadRequest() throws Exception {
+        //given
+        String invalidJson = PROFILE_JSON.replace("\"userId\":1", "\"userId\":null");
+
+        //when and then
+        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).content(invalidJson)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void update_DataCorrect_ReturnsUpdatedProfile() throws Exception {
+        //given
+        when(patientService.edit(profile, email)).thenReturn(profile);
+
+        //when and then
+        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.userId").value(1)).andExpect(jsonPath("$.idCardNo").value("ABC123456"));
+        verify(patientService).edit(profile, email);
+    }
+
+    @Test
+    void update_PatientNotFound_ReturnsNotFound() throws Exception {
+        //given
+        when(patientService.edit(profile, email)).thenThrow(new PatientNotFoundException("Patient not found"));
+
+        //when and then
+        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value("Patient not found"));
+    }
+
+    @Test
+    void update_UserNotFound_ReturnsNotFound() throws Exception {
+        //given
+        when(patientService.edit(profile, email)).thenThrow(new UserNotFoundException(1L));
+
+        //when and then
+        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value("User with id 1 not found"));
+    }
+
+    @Test
+    void update_UserAlreadyHasPatient_ReturnsConflict() throws Exception {
+        //given
+        when(patientService.edit(profile, email)).thenThrow(new UserAlreadyHasPatientException(1L));
+
+        //when and then
+        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).content(PROFILE_JSON))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.message").value("User with id 1 already has a patient profile"));
+    }
+
+    @Test
+    void update_InvalidBirthday_ReturnsBadRequest() throws Exception {
+        //given
+        String invalidJson = PROFILE_JSON.replace("\"1990-01-01\"", "null");
+
+        //when and then
+        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).content(invalidJson)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void delete_PatientExists_ReturnsNoContent() throws Exception {
+        //given
+        //when and then
+        mockMvc.perform(delete("/patients/{email}", email)).andExpect(status().isNoContent()).andExpect(content().string(""));
         verify(patientService).delete(email);
     }
 
     @Test
-    void delete_PatientWithEmailNotFound_ReturnsNotFoundAndErrorMessage() throws Exception {
+    void delete_PatientNotFound_ReturnsNotFound() throws Exception {
         //given
-        String email = "marek1234@gmail.com";
-        String message = "Patient with email " + email + " not found";
-        doThrow(new PatientNotFoundException(message)).when(patientService).delete(email);
+        doThrow(new PatientNotFoundException("Patient not found")).when(patientService).delete(email);
 
         //when and then
-        mockMvc.perform(delete("/patients/{email}", email).accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.message").value(message));
-        verify(patientService).delete(email);
+        mockMvc.perform(delete("/patients/{email}", email)).andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value("Patient not found"));
     }
 
-    @Test
-    void update_DataCorrect_ReturnsCreatedAndPatientJson() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        PatientDTO request = new PatientDTO("jan123@fmail.com", "Password1234", "ABC777888", "Jan", "Kowalski", "222333444", LocalDate.of(2002, 12, 14));
-        when(patientService.edit(request, email)).thenReturn(request);
-
-        //when and then
-        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(CREATE_REQUEST_JSON))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$").isMap())
-                .andExpect(jsonPath("$.email").value("jan123@fmail.com"))
-                .andExpect(jsonPath("$.idCardNo").value("ABC777888"))
-                .andExpect(jsonPath("$.firstName").value("Jan"))
-                .andExpect(jsonPath("$.lastName").value("Kowalski"))
-                .andExpect(jsonPath("$.phoneNumber").value("222333444"))
-                .andExpect(jsonPath("$.birthday").value("2002-12-14"))
-                .andExpect(jsonPath("$.password").doesNotExist());
-        verify(patientService).edit(request, email);
-    }
-
-    @Test
-    void update_PatientWithEmailNotFound_ReturnsNotFoundAndErrorMessage() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        PatientDTO request = new PatientDTO("jan123@fmail.com", "Password1234", "ABC777888", "Jan", "Kowalski", "222333444", LocalDate.of(2002, 12, 14));
-        String message = "Patient with email " + email + " not found";
-        when(patientService.edit(request, email)).thenThrow(new PatientNotFoundException(message));
-
-        //when and then
-        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(CREATE_REQUEST_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.message").value(message));
-        verify(patientService).edit(request, email);
-    }
-
-    @Test
-    void update_EmailAlreadyInUse_ReturnsConflictAndErrorMessage() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        PatientDTO request = new PatientDTO("jan123@fmail.com", "Password1234", "ABC777888", "Jan", "Kowalski", "222333444", LocalDate.of(2002, 12, 14));
-        String message = "Email " + request.email() + " is already in use";
-        when(patientService.edit(request, email)).thenThrow(new EmailAlreadyInUseException(message));
-
-        //when and then
-        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(CREATE_REQUEST_JSON))
-                .andExpect(status().isConflict())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.message").value(message));
-        verify(patientService).edit(request, email);
-    }
-
-    @Test
-    void update_BlankEmail_ReturnsBadRequest() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        String requestJson = CREATE_REQUEST_JSON.replace("jan123@fmail.com", " ");
-
-        //when and then
-        mockMvc.perform(put("/patients/{email}", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(requestJson))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void updatePassword_DataCorrect_ReturnsNoContent() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        UpdatePasswordDTO request = new UpdatePasswordDTO("NewSecret123");
-        String requestJson = """
-                {"password": "NewSecret123"}
-                """;
-
-        //when and then
-        mockMvc.perform(patch("/patients/{email}/password", email).contentType(MediaType.APPLICATION_JSON).content(requestJson))
-                .andExpect(status().isNoContent())
-                .andExpect(content().string(""));
-        verify(patientService).updatePassword(email, request);
-    }
-
-    @Test
-    void updatePassword_PatientWithEmailNotFound_ReturnsNotFoundAndErrorMessage() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        UpdatePasswordDTO request = new UpdatePasswordDTO("NewSecret123");
-        String message = "Patient with email " + email + " not found";
-        String requestJson = """
-                {"password": "NewSecret123"}
-                """;
-        doThrow(new PatientNotFoundException(message)).when(patientService).updatePassword(email, request);
-
-        //when and then
-        mockMvc.perform(patch("/patients/{email}/password", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(requestJson))
-                .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.message").value(message));
-        verify(patientService).updatePassword(email, request);
-    }
-
-    @Test
-    void updatePassword_BlankPassword_ReturnsBadRequest() throws Exception {
-        //given
-        String email = "jan@wp.pl";
-        String requestJson = """
-                {"password": " "}
-                """;
-
-        //when and then
-        mockMvc.perform(patch("/patients/{email}/password", email).contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(requestJson))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void create_BlankEmail_ReturnsBadRequest() throws Exception {
-        //given
-        String requestJson = CREATE_REQUEST_JSON.replace("jan123@fmail.com", " ");
-
-        //when and then
-        mockMvc.perform(post("/patients").contentType(MediaType.APPLICATION_JSON).accept(MediaType.APPLICATION_JSON).content(requestJson))
-                .andExpect(status().isBadRequest());
-    }
 }
