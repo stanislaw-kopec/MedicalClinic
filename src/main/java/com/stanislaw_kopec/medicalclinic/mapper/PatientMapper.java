@@ -9,8 +9,10 @@ import org.mapstruct.ReportingPolicy;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface PatientMapper {
 
-    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "userId", source = "user.id")
     PatientDTO toDTO(Patient patient);
 
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "user", ignore = true)
     Patient toPatient(PatientDTO dto);
 }

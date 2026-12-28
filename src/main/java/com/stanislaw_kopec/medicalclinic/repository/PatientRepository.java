@@ -1,57 +1,23 @@
 package com.stanislaw_kopec.medicalclinic.repository;
 
 import com.stanislaw_kopec.medicalclinic.model.Patient;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
-@Repository
-@RequiredArgsConstructor
-public class PatientRepository {
+public interface PatientRepository extends JpaRepository<Patient, Long> {
 
-    private final List<Patient> patients;
+    Optional<Patient> findByUserEmail(String email);
 
-    public List<Patient> findAll() {
-        return new ArrayList<>(patients);
-    }
+    Optional<Patient> findByUserId(Long userId);
 
-    public Optional<Patient> find(String email) {
-        return patients.stream()
-                .filter(patient -> patient.getEmail().equals(email))
-                .findFirst();
-    }
+    boolean existsByUserId(Long userId);
 
-    public Patient create(Patient patient) {
-        patients.add(patient);
-        return patient;
-    }
-
-    public boolean remove(String email) {
-        return find(email)
-                .map(patients::remove)
-                .orElse(false);
-    }
-
-    public Optional<Patient> edit(Patient updatedPatient, String email) {
-        return find(email).map(patient -> {
-            patient.setEmail(updatedPatient.getEmail());
-            patient.setPassword(updatedPatient.getPassword());
-            patient.setIdCardNo(updatedPatient.getIdCardNo());
-            patient.setFirstName(updatedPatient.getFirstName());
-            patient.setLastName(updatedPatient.getLastName());
-            patient.setPhoneNumber(updatedPatient.getPhoneNumber());
-            patient.setBirthday(updatedPatient.getBirthday());
-            return patient;
-        });
-    }
-
-    public boolean updatePassword(String email, String newPassword) {
-        return find(email).map(patient -> {
-            patient.setPassword(newPassword);
-            return true;
-        }).orElse(false);
-    }
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Patient p where p.id = :id")
+    Optional<Patient> findByIdForUpdate(@Param("id") Long id);
 }
